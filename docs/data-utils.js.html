@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    
+    <meta charset="utf-8">
+    <title>data-utils.js - Documentation</title>
+    
+    
+    <script src="scripts/prettify/prettify.js"></script>
+    <script src="scripts/prettify/lang-css.js"></script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc.css">
+    <script src="scripts/nav.js" defer></script>
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+
+<input type="checkbox" id="nav-trigger" class="nav-trigger" />
+<label for="nav-trigger" class="navicon-button x">
+  <div class="navicon"></div>
+</label>
+
+<label for="nav-trigger" class="overlay"></label>
+
+<nav >
+    
+    
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-utils_data-utils.html">utils/data-utils</a><ul class='methods'><li data-type='method'><a href="module-utils_data-utils.html#.extractGuideTripData">extractGuideTripData</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getAIReviewSummary">getAIReviewSummary</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getDistinctFishSpeciesIds">getDistinctFishSpeciesIds</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getFishingFaqs">getFishingFaqs</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getFormattedReviewCount">getFormattedReviewCount</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getGroupByLocation">getGroupByLocation</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getLocationData">getLocationData</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getMinMaxFromRateCards">getMinMaxFromRateCards</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getReviewsSummary">getReviewsSummary</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getTopTechniques">getTopTechniques</a></li></ul></li><li><a href="module-utils_location-utils.html">utils/location-utils</a><ul class='methods'><li data-type='method'><a href="module-utils_location-utils.html#~getCountryCodeFromName">getCountryCodeFromName</a></li><li data-type='method'><a href="module-utils_location-utils.html#~getLocationKey">getLocationKey</a></li><li data-type='method'><a href="module-utils_location-utils.html#~normalizeGuideLocation">normalizeGuideLocation</a></li></ul></li><li><a href="module-utils_schema-utils.html">utils/schema-utils</a><ul class='methods'><li data-type='method'><a href="module-utils_schema-utils.html#.getBreadcrumb">getBreadcrumb</a></li><li data-type='method'><a href="module-utils_schema-utils.html#.getFAQ">getFAQ</a></li><li data-type='method'><a href="module-utils_schema-utils.html#.getGeoShape">getGeoShape</a></li><li data-type='method'><a href="module-utils_schema-utils.html#.getItemList">getItemList</a></li></ul></li><li><a href="module-utils_text-utils.html">utils/text-utils</a><ul class='methods'><li data-type='method'><a href="module-utils_text-utils.html#.createGuideSlug">createGuideSlug</a></li><li data-type='method'><a href="module-utils_text-utils.html#.getDestinationSlug">getDestinationSlug</a></li><li data-type='method'><a href="module-utils_text-utils.html#.getSpeciesSlug">getSpeciesSlug</a></li><li data-type='method'><a href="module-utils_text-utils.html#.isLocationValid">isLocationValid</a></li><li data-type='method'><a href="module-utils_text-utils.html#.normalizeSlug">normalizeSlug</a></li><li data-type='method'><a href="module-utils_text-utils.html#.slug">slug</a></li></ul></li></ul><h3>Namespaces</h3><ul><li><a href="DestinationPageUtils.html">DestinationPageUtils</a></li><li><a href="module-utils_data-utils-DataUtils.html">DataUtils</a></li><li><a href="module-utils_location-utils-LocationUtils.html">LocationUtils</a></li><li><a href="module-utils_schema-utils-SchemaUtils.html">SchemaUtils</a></li></ul>
+    
+</nav>
+
+<div id="main">
+    
+    <h1 class="page-title">data-utils.js</h1>
+    
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>/**
+ * @fileoverview Data utilities module — provides helper functions for grouping, analyzing, and summarizing guide data.
+ * Includes reviews aggregation, location-based grouping, and trip/fishing FAQ generation.
+ * @module utils/data-utils
+ */
+
+const { groupBy, orderBy } = require("lodash");
+const { crmAxios } = require("../../utils/axios-configV2");
+const TextUtils = require("./text-utils");
+const { normalizeGuideLocation, getLocationKey } = require("./location-utils");
+
+/**
+ * @namespace DataUtils
+ * @description Collection of data manipulation utilities for destination pages and guide data processing.
+ */
+const DataUtils = (() => {
+	/* -------------------------------------------------------------------------- */
+	/*                               Private Helpers                              */
+	/* -------------------------------------------------------------------------- */
+
+	/**
+	 * Calculates review statistics including average rating and top reviews.
+	 * @function getReviewsSummary
+	 * @memberof module:utils/data-utils
+	 * @param {Array&lt;Object>} guides - Array of guide objects containing reviews data.
+	 * @param {number} [topLimit=5] - Maximum number of top reviews to include.
+	 * @returns {{ avgRating: number, totalReviews: number, topReviews: Array&lt;Object> }}
+	 * @example
+	 * const summary = DataUtils.getReviewsSummary(guides, 5);
+	 */
+	function getReviewsSummary(guides = [], topLimit = 5) {
+		let totalReviews = 0;
+		let weightedSum = 0;
+		const allReviews = [];
+
+		for (const g of guides) {
+			const count = +g.reviews_count || 0;
+			const avg = +g.avg_rating || 0;
+			totalReviews += count;
+			weightedSum += avg * count;
+
+			if (Array.isArray(g.reviews)) {
+				for (const r of g.reviews) {
+					allReviews.push({
+						...r,
+						guideId: g.guideid,
+						guidepic: g.guidepic,
+						guidename: g.guidename,
+						company: g.company,
+						city: g.city,
+						state: g.state,
+						is_bs: g.is_bs,
+						add_guidename_url: g.add_guidename_url,
+						guideTitle: g.title
+					});
+				}
+			}
+		}
+
+		const avgRating = totalReviews ? +(weightedSum / totalReviews).toFixed(1) : 0;
+
+		// Filter unique guide reviews with non-empty comments, sorted by rating
+		const seenGuideIds = new Set();
+		const filteredReviews = allReviews
+			.filter(item => {
+				if (seenGuideIds.has(item.guideId)) return false;
+				seenGuideIds.add(item.guideId);
+				return item?.comments?.trim();
+			})
+			.sort((a, b) => (+b.overall || 0) - (+a.overall || 0));
+
+		return {
+			avgRating,
+			totalReviews,
+			topReviews: filteredReviews.slice(0, topLimit)
+		};
+	}
+
+	/**
+	 * Extracts unique fish species IDs from an array of guides.
+	 * @function getDistinctFishSpeciesIds
+	 * @memberof module:utils/data-utils
+	 * @param {Array&lt;Object>} guides - Array of guide objects.
+	 * @returns {Array&lt;number>} Unique fish species IDs.
+	 * @example
+	 * const speciesIds = DataUtils.getDistinctFishSpeciesIds(guides);
+	 */
+	function getDistinctFishSpeciesIds(guides = []) {
+		return [...new Set(guides.flatMap(g => g.fish_species_ids || []))];
+	}
+
+	/**
+	 * Aggregates and ranks techniques by category from guide data.
+	 * @function getTopTechniques
+	 * @memberof module:utils/data-utils
+	 * @param {Array&lt;Object>} guides - Array of guide objects with techniques.
+	 * @returns {Object} Object with top techniques per category.
+	 * @example
+	 * const topTechniques = DataUtils.getTopTechniques(guides);
+	 * // { topFishing: [...], topHunting: [...], ... }
+	 */
+	function getTopTechniques(guides = []) {
+		const categories = ["fishing", "hunting", "water_sports", "snow_sports", "off_roading", "horseback_riding"];
+		const result = {};
+		const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+		for (const cat of categories) {
+			const counts = {};
+			const guideRefs = {};
+
+			for (const g of guides) {
+				const techs = g.techniques?.[cat];
+				if (!techs) continue;
+
+				for (const [tech, active] of Object.entries(techs)) {
+					if (!active) continue;
+					counts[tech] = (counts[tech] || 0) + 1;
+					(guideRefs[tech] ||= []).push(g.guideid);
+				}
+			}
+
+			result[`top${cap(cat)}`] = Object.entries(counts)
+				.sort((a, b) => b[1] - a[1])
+				.map(([name, count]) => ({
+					name,
+					count,
+					guideIds: guideRefs[name] || []
+				}));
+		}
+
+		return result;
+	}
+
+	/**
+	 * Extracts trip data including rate information and available trip types.
+	 * @function extractGuideTripData
+	 * @memberof module:utils/data-utils
+	 * @param {Array&lt;Object>} guides - Array of guide objects with rate cards.
+	 * @returns {{ tripTypeSlugs: Array&lt;string>, minRate: number|null, maxRate: number|null, rates: Array&lt;Object> }}
+	 * @example
+	 * const tripData = DataUtils.extractGuideTripData(guides);
+	 * // { tripTypeSlugs: [...], minRate: 100, maxRate: 1000, rates: [...] }
+	 */
+	function extractGuideTripData(guides = []) {
+		const tripTypes = new Set();
+		const allRates = [];
+
+		for (const g of guides) {
+			const ratecards = g.ratecards || g.rate_cards || [];
+			for (const card of ratecards) {
+				if (card?.ratetype) tripTypes.add(card.ratetype);
+				for (const r of card?.rates || []) {
+					if (typeof r?.rate === "number") {
+						allRates.push({ ...r, rctitle: card.title });
+					}
+				}
+			}
+		}
+
+		const orderedRates = orderBy(allRates, "rate", "asc");
+		return {
+			tripTypeSlugs: [...tripTypes],
+			minRate: orderedRates[0]?.rate ?? null,
+			maxRate: orderedRates.at(-1)?.rate ?? null,
+			rates: orderedRates
+		};
+	}
+
+	/**
+	 * Finds minimum and maximum values for a specific key in rate cards.
+	 * @function getMinMaxFromRateCards
+	 * @memberof module:utils/data-utils
+	 * @param {Object} [guide={}] - Guide object containing rate cards.
+	 * @param {string} [key='guests'] - Key to search for.
+	 * @returns {{ min: number, max: number }} Object with min/max values.
+	 * @example
+	 * const { min, max } = DataUtils.getMinMaxFromRateCards(guide, 'duration_hours');
+	 * // { min: 2, max: 8 }
+	 */
+	function getMinMaxFromRateCards(guide = {}, key = "guests") {
+		const rateCards = guide.rate_cards || guide.ratecards || [];
+		let minValue = Infinity;
+		let maxValue = 0;
+
+		const findMinMax = obj => {
+			if (obj &amp;&amp; typeof obj === "object") {
+				if (obj[key]) {
+					if (obj[key] > maxValue) maxValue = obj[key];
+					if (obj[key] &lt; minValue) minValue = obj[key];
+				}
+				for (const val of Object.values(obj)) {
+					if (Array.isArray(val)) val.forEach(findMinMax);
+					else if (typeof val === "object") findMinMax(val);
+				}
+			}
+		};
+
+		rateCards.forEach(findMinMax);
+		return { min: minValue === Infinity ? 0 : minValue, max: maxValue };
+	}
+
+	/* -------------------------------------------------------------------------- */
+	/*                               Public Methods                               */
+	/* -------------------------------------------------------------------------- */
+
+	/**
+	 * Groups guides by location and enriches each group with metadata.
+	 * @function getGroupByLocation
+	 * @memberof module:utils/data-utils
+	 * @param {Array&lt;Object>} [guides=[]] - Array of guide objects.
+	 * @param {Object} [opts={}] - Options.
+	 * @param {string} [opts.mode="full"] - Processing mode ("full" | "light").
+	 * @param {number} [opts.topReviewsLimit=10] - Limit for top reviews.
+	 * @param {string} [opts.groupByKey="city"] - Grouping key ("city" | "state").
+	 * @returns {Object} Grouped guide data by location.
+	 * @example
+	 * const groupedData = DataUtils.getGroupByLocation(guides, { mode: "full", topReviewsLimit: 5, groupByKey: "city" });
+	 * // { "US-tx-austin": { city: "Austin", stateCode: "TX", ... }, ... }
+	 */
+	function getGroupByLocation(guides = [], opts = {}) {
+		const { mode = "full", topReviewsLimit = 10, groupByKey = "city" } = opts;
+		const normalizedGuides = guides.map(normalizeGuideLocation);
+
+		const grouped = groupBy(normalizedGuides, g =>
+			getLocationKey(g._normalized, groupByKey)
+		);
+
+		const result = {};
+
+		for (const [key, guidesInGroup] of Object.entries(grouped)) {
+			const guideLookup = Object.fromEntries(
+				guidesInGroup.map(g => {
+					const guestMinMax = getMinMaxFromRateCards(g, "guests");
+					const hoursMinMax = getMinMaxFromRateCards(g, "duration_hours");
+					return [
+						g.guideid,
+						{
+							...g,
+							slug: TextUtils.createGuideSlug(g),
+							max_guests: guestMinMax.max,
+							min_guests: guestMinMax.min,
+							max_hours: hoursMinMax.max,
+							min_hours: hoursMinMax.min
+						}
+					];
+				})
+			);
+
+			const guideArray = Object.values(guideLookup);
+			const { countryCode, country, stateCode, state, city } = guidesInGroup[0]._normalized;
+
+			const base = {
+				city,
+				stateCode,
+				state,
+				country,
+				countryCode,
+				totalGuides: guideArray.length,
+				guideIds: Object.keys(guideLookup),
+				guideLookup,
+				guideArray
+			};
+
+			result[key] =
+				mode === "full"
+					? {
+					...base,
+					...getTopTechniques(guideArray),
+					reviewsSummary: getReviewsSummary(guideArray, topReviewsLimit),
+					fishSpeciesIds: getDistinctFishSpeciesIds(guideArray),
+					tripData: extractGuideTripData(guideArray)
+				}
+					: base;
+		}
+
+		return result;
+	}
+
+	/**
+	 * Retrieves grouped and normalized data for a specific location (city or state).
+	 * @function getLocationData
+	 * @memberof module:utils/data-utils
+	 * @param {Array&lt;Object>} guides - Array of guide objects.
+	 * @param {Object} context - Location context (city/state info).
+	 * @param {"city"|"state"} [groupByKey="city"] - Level of grouping.
+	 * @param {"full"|"light"} [mode="full"] - Enrichment mode.
+	 * @returns {Object|null} Location group object or null.
+	 * @example
+	 * const locationData = DataUtils.getLocationData(guides, { countryCode: "US", stateCode: "TX", city: "Austin" }, "city", "full");
+	 * // { city: "Austin", stateCode: "TX", totalGuides: 10, reviewsSummary: {...}, ... }
+	 */
+	function getLocationData(guides = [], context = {}, groupByKey = "city", mode = "full") {
+		try {
+			const grouped = getGroupByLocation(guides, { groupByKey, mode });
+			const { countryCode, stateCode, state, city } = context || {};
+			const key = getLocationKey({ countryCode, stateCode, state, city }, groupByKey);
+			return grouped[key] || null;
+		} catch (err) {
+			console.error("DataUtils.getLocationData error:", err);
+			return null;
+		}
+	}
+
+	/**
+	 * Generates FAQ entries related to fishing guides and species for a location.
+	 * @function getFishingFaqs
+	 * @memberof module:utils/data-utils
+	 * @param {Object} params - FAQ generation parameters.
+	 * @param {string} params.locationName - Name of the location.
+	 * @param {Object} params.locationData - Location data with guide info.
+	 * @param {Array&lt;Object>} params.allGuides - All guide records.
+	 * @param {Array&lt;Object>} params.allTripTypes - All trip type data.
+	 * @param {Array&lt;Object>} params.speciesData - Species data array.
+	 * @param {Function} params.getGuideDetailsLink - Link generator function.
+	 * @returns {Array&lt;Object>} Array of FAQs.
+	 * @example
+	 * const faqs = DataUtils.getFishingFaqs({
+	 *   locationName: "Miami",
+	 *   locationData,
+	 *   allGuides,
+	 *   allTripTypes,
+	 *   speciesData,
+	 *   getGuideDetailsLink
+	 * });
+	 * // [ { question: "...", answer: "..." }, ... ]
+	 */
+	function getFishingFaqs({
+		locationName,
+		locationData,
+		allGuides,
+		allTripTypes,
+		speciesData,
+		getGuideDetailsLink
+	}) {
+		const guideArray = locationData?.guideArray ?? [];
+
+		return [
+			{
+				question: `Who are the best rated guides in ${locationName}?`,
+				answer: () => {
+					const topGuides = guideArray.slice(0, 10);
+					if (!topGuides.length)
+						return `We don't have guide ratings available for ${locationName} yet.`;
+
+					const listItems = topGuides
+						.map(item => {
+							const link = getGuideDetailsLink(item, allGuides);
+							return `&lt;li>&lt;a href="${link}" title="${item.company}" target="_blank">${item.company}&lt;/a>&lt;/li>`;
+						})
+						.join("");
+
+					return `&lt;p>Some of the best rated guides in ${locationName} are:&lt;/p>&lt;ul>${listItems}&lt;/ul>`;
+				}
+			},
+			{
+				question: `What are the top fishing types in ${locationName}?`,
+				answer: () => {
+					const tripTypeSlugs = locationData?.tripData?.tripTypeSlugs ?? [];
+					const tripTypeLabels = tripTypeSlugs
+						.map(slug => allTripTypes.find(rec => rec.value === slug)?.label)
+						.filter(Boolean);
+
+					if (!tripTypeLabels.length)
+						return `We don't have trip types available for ${locationName} yet.`;
+
+					const listItems = tripTypeLabels.map(item => `&lt;li>${item}&lt;/li>`).join("");
+					return `&lt;p>Some of the best trip types in ${locationName} are:&lt;/p>&lt;ul>${listItems}&lt;/ul>`;
+				}
+			},
+			{
+				question: `What are the top species I can catch in ${locationName}?`,
+				answer: () => {
+					const topSpecies = (speciesData ?? [])
+						.filter(item => item?.species?.trim())
+						.slice(0, 10);
+
+					if (!topSpecies.length)
+						return `We don't have species data available for ${locationName} yet.`;
+
+					const listItems = topSpecies
+						.map(
+							item =>
+								`&lt;li>&lt;a href="/fishing/fish-species/${item.uid_slug}" title="${item.title}" target="_blank">${item.title}&lt;/a>&lt;/li>`
+						)
+						.join("");
+
+					return `&lt;p>Some of the top fish species you can catch in ${locationName} are:&lt;/p>&lt;ul>${listItems}&lt;/ul>`;
+				}
+			},
+			{
+				question: `Do I need experience to go on a Fishing Charter?`,
+				answer:
+					"Absolutely not! Most charter captains welcome anglers of all skill levels and specialize in teaching beginners. Many charters are family-friendly and will teach basic fishing techniques, help with equipment, and ensure everyone has a great time. Let your captain know your experience level when booking so they can tailor the trip accordingly."
+			}
+		];
+	}
+
+	/**
+	 * Fetches AI-generated review summary for a location from CRM API.
+	 * @function getAIReviewSummary
+	 * @memberof module:utils/data-utils
+	 * @param {string} [state=''] - State name.
+	 * @param {string} [city=''] - City name.
+	 * @returns {Promise&lt;Object|null>} Review summary data or null on error.
+	 * @example
+	 * const summary = await DataUtils.getAIReviewSummary("Texas", "Austin");
+	 */
+	async function getAIReviewSummary(state = "", city = "") {
+		try {
+			const normalizedCity = city ? city.toLowerCase().replace(/\s+/g, "-") : "";
+			const normalizedState = state ? state.toUpperCase() : "";
+
+			const response = await crmAxios.get(`/v3/guides/ai-review-summary`, {
+				params: { state: normalizedState, city: normalizedCity }
+			});
+
+			return response.data;
+		} catch (error) {
+			console.error("Error fetching AI review summary:", error);
+			return null;
+		}
+	}
+
+	/**
+	 * Formats total review count into a readable string (e.g., "10k+").
+	 * @function getFormattedReviewCount
+	 * @memberof module:utils/data-utils
+	 * @param {Array&lt;Object>} allGuidesData - Array of guide objects.
+	 * @returns {string} Formatted review count.
+	 * @example
+	 * const formattedCount = DataUtils.getFormattedReviewCount(guides);
+	 * // "15k+"
+	 */
+	function getFormattedReviewCount(allGuidesData) {
+		const totalReviews = allGuidesData?.reduce(
+			(sum, guide) => sum + parseInt(guide?.reviews_count || 0, 10),
+			0
+		);
+
+		if (totalReviews &lt;= 10000) return "10k+";
+
+		const roundedThousands = Math.ceil(totalReviews / 1000);
+		return `${roundedThousands}k+`;
+	}
+
+	return {
+		getGroupByLocation,
+		getFishingFaqs,
+		getAIReviewSummary,
+		getFormattedReviewCount,
+		getLocationData
+	};
+})();
+
+module.exports = DataUtils;
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+    
+    
+</div>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Oct 30 2025 00:37:47 GMT+0530 (India Standard Time) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+</footer>
+
+<script>prettyPrint();</script>
+<script src="scripts/polyfill.js"></script>
+<script src="scripts/linenumber.js"></script>
+
+
+
+</body>
+</html>

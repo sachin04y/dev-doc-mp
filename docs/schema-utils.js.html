@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    
+    <meta charset="utf-8">
+    <title>schema-utils.js - Documentation</title>
+    
+    
+    <script src="scripts/prettify/prettify.js"></script>
+    <script src="scripts/prettify/lang-css.js"></script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc.css">
+    <script src="scripts/nav.js" defer></script>
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+
+<input type="checkbox" id="nav-trigger" class="nav-trigger" />
+<label for="nav-trigger" class="navicon-button x">
+  <div class="navicon"></div>
+</label>
+
+<label for="nav-trigger" class="overlay"></label>
+
+<nav >
+    
+    
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-utils_data-utils.html">utils/data-utils</a><ul class='methods'><li data-type='method'><a href="module-utils_data-utils.html#.extractGuideTripData">extractGuideTripData</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getAIReviewSummary">getAIReviewSummary</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getDistinctFishSpeciesIds">getDistinctFishSpeciesIds</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getFishingFaqs">getFishingFaqs</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getFormattedReviewCount">getFormattedReviewCount</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getGroupByLocation">getGroupByLocation</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getLocationData">getLocationData</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getMinMaxFromRateCards">getMinMaxFromRateCards</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getReviewsSummary">getReviewsSummary</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getTopTechniques">getTopTechniques</a></li></ul></li><li><a href="module-utils_location-utils.html">utils/location-utils</a><ul class='methods'><li data-type='method'><a href="module-utils_location-utils.html#~getCountryCodeFromName">getCountryCodeFromName</a></li><li data-type='method'><a href="module-utils_location-utils.html#~getLocationKey">getLocationKey</a></li><li data-type='method'><a href="module-utils_location-utils.html#~normalizeGuideLocation">normalizeGuideLocation</a></li></ul></li><li><a href="module-utils_schema-utils.html">utils/schema-utils</a><ul class='methods'><li data-type='method'><a href="module-utils_schema-utils.html#.getBreadcrumb">getBreadcrumb</a></li><li data-type='method'><a href="module-utils_schema-utils.html#.getFAQ">getFAQ</a></li><li data-type='method'><a href="module-utils_schema-utils.html#.getGeoShape">getGeoShape</a></li><li data-type='method'><a href="module-utils_schema-utils.html#.getItemList">getItemList</a></li></ul></li><li><a href="module-utils_text-utils.html">utils/text-utils</a><ul class='methods'><li data-type='method'><a href="module-utils_text-utils.html#.createGuideSlug">createGuideSlug</a></li><li data-type='method'><a href="module-utils_text-utils.html#.getDestinationSlug">getDestinationSlug</a></li><li data-type='method'><a href="module-utils_text-utils.html#.getSpeciesSlug">getSpeciesSlug</a></li><li data-type='method'><a href="module-utils_text-utils.html#.isLocationValid">isLocationValid</a></li><li data-type='method'><a href="module-utils_text-utils.html#.normalizeSlug">normalizeSlug</a></li><li data-type='method'><a href="module-utils_text-utils.html#.slug">slug</a></li></ul></li></ul><h3>Namespaces</h3><ul><li><a href="DestinationPageUtils.html">DestinationPageUtils</a></li><li><a href="module-utils_data-utils-DataUtils.html">DataUtils</a></li><li><a href="module-utils_location-utils-LocationUtils.html">LocationUtils</a></li><li><a href="module-utils_schema-utils-SchemaUtils.html">SchemaUtils</a></li></ul>
+    
+</nav>
+
+<div id="main">
+    
+    <h1 class="page-title">schema-utils.js</h1>
+    
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>/**
+ * @fileoverview Schema utilities module — provides helper functions to generate Schema.org structured data
+ * for guides, FAQs, breadcrumbs, and location metadata across destination pages.
+ * @module utils/schema-utils
+ */
+
+/**
+ * @namespace SchemaUtils
+ * @description Utilities for generating Schema.org JSON-LD objects for SEO and structured data markup.
+ */
+const SchemaUtils = {
+	/**
+	 * Generates Schema.org ItemList structured data for a list of guides.
+	 * Used to represent a collection of fishing guides or companies.
+	 *
+	 * @function getItemList
+	 * @memberof module:utils/schema-utils
+	 * @param {Array&lt;Object>} [guides=[]] - Array of guide objects.
+	 * @param {Object} [data={}] - Site data object containing site metadata.
+	 * @param {Object} [pageContext={}] - Page context object with URL information.
+	 * @param {Function} [getCompanyDetailsLink=() => ""] - Function returning company detail page URL.
+	 * @param {Function} [getGuideDetailsLink=() => ""] - Function returning guide detail page URL.
+	 * @param {Array&lt;Object>} [allCompanies=[]] - Array of all company objects.
+	 * @param {Array&lt;Object>} [allGuides=[]] - Array of all guide objects.
+	 * @returns {Object} Schema.org ItemList structured data object.
+	 * @example
+	 * const itemList = SchemaUtils.getItemList(guides, data, pageContext, getCompanyDetailsLink, getGuideDetailsLink, allCompanies, allGuides);
+	 * // { "@context": "https://schema.org", "@type": "ItemList", ... }
+	 */
+	getItemList(
+		guides = [],
+		data = {},
+		pageContext = {},
+		getCompanyDetailsLink = () => "",
+		getGuideDetailsLink = () => "",
+		allCompanies = [],
+		allGuides = []
+	) {
+		const siteUrl = data?.site?.siteMetadata?.siteUrl || "";
+
+		return {
+			"@context": "https://schema.org",
+			"@type": "ItemList",
+			"mainEntityOfPage": {
+				"@type": "CollectionPage",
+				"@id": `${siteUrl}/${pageContext?.pageUrlSpecies || pageContext?.pageUrl || ""}`
+			},
+			"itemListElement": guides.map((item, i) => ({
+				"@type": "ListItem",
+				"position": i + 1,
+				"name": item?.company || "Unknown Guide",
+				"url": item?.is_bs
+					? getCompanyDetailsLink(item, allCompanies)
+					: getGuideDetailsLink(item, allGuides)
+			}))
+		};
+	},
+
+	/**
+	 * Generates Schema.org GeoShape structured data for a given location.
+	 * Commonly used for representing a country or region in structured metadata.
+	 *
+	 * @function getGeoShape
+	 * @memberof module:utils/schema-utils
+	 * @param {Object} [location={}] - Location object.
+	 * @param {string} [location.name] - Location name (e.g., "Florida").
+	 * @param {string} [location.country] - Country name (e.g., "United States").
+	 * @returns {Object} Schema.org GeoShape structured data object.
+	 * @example
+	 * const geoShape = SchemaUtils.getGeoShape({ name: "Florida", country: "United States" });
+	 * // { "@context": "https://schema.org", "@type": "GeoShape", ... }
+	 */
+	getGeoShape(location = {}) {
+		return {
+			"@context": "https://schema.org",
+			"@type": "GeoShape",
+			"name": location?.name || "US",
+			"addressCountry": location?.country || "US"
+		};
+	},
+
+	/**
+	 * Generates Schema.org FAQPage structured data.
+	 * Each FAQ entry should include a `question` and an `answer` (string or function returning a string).
+	 *
+	 * @function getFAQ
+	 * @memberof module:utils/schema-utils
+	 * @param {Array&lt;Object>} [faqList=[]] - Array of FAQ objects.
+	 * @param {string|Function} faqList[].question - FAQ question text or a function returning it.
+	 * @param {string|Function} faqList[].answer - FAQ answer text or a function returning it.
+	 * @returns {Object} Schema.org FAQPage structured data object.
+	 * @example
+	 * const faqSchema = SchemaUtils.getFAQ([
+	 *   { question: "What is fishing?", answer: "Fishing is..." },
+	 *   { question: () => "How to fish?", answer: () => "To fish, you..." }
+	 * ]);
+	 * // { "@context": "https://schema.org", "@type": "FAQPage", ... }
+	 */
+	getFAQ(faqList = []) {
+		return {
+			"@context": "https://schema.org",
+			"@type": "FAQPage",
+			"mainEntity": faqList.map(faq => ({
+				"@type": "Question",
+				"name": typeof faq.question === "function" ? faq.question() : faq.question,
+				"acceptedAnswer": {
+					"@type": "Answer",
+					"text": typeof faq.answer === "function" ? faq.answer() : faq.answer
+				}
+			}))
+		};
+	},
+
+	/**
+	 * Generates Schema.org BreadcrumbList structured data.
+	 * Used for hierarchical navigation and SEO on location-based pages.
+	 *
+	 * @function getBreadcrumb
+	 * @memberof module:utils/schema-utils
+	 * @param {Object} [params={}] - Parameters for breadcrumb generation.
+	 * @param {"state"|"city"|"stateSpecies"|"citySpecies"} params.pageType - Type of page for breadcrumb context.
+	 * @param {Object} [params.data={}] - Site data object.
+	 * @param {Object} [params.pageContext={}] - Page context with URL and routing info.
+	 * @param {Object} [params.locationData={}] - Location data object.
+	 * @param {string} [params.locationName=""] - Display name for the location.
+	 * @param {string} [params.statePageUrl=""] - URL for the state page (used on city pages).
+	 * @param {Object} [params.currentSpeciesData={}] - Current species object for species-specific pages.
+	 * @returns {Object} Schema.org BreadcrumbList structured data object.
+	 * @example
+	 * const breadcrumb = SchemaUtils.getBreadcrumb({
+	 *   pageType: "city",
+	 *   data: siteData,
+	 *   pageContext: pageContext,
+	 *   locationData: locationData,
+	 *   locationName: "Miami",
+	 *   statePageUrl: "florida",
+	 *   currentSpeciesData: {}
+	 * });
+	 * // { "@context": "https://schema.org", "@type": "BreadcrumbList", ... }
+	 */
+	getBreadcrumb({
+		pageType,
+		data = {},
+		pageContext = {},
+		locationData = {},
+		locationName = "",
+		statePageUrl = "",
+		currentSpeciesData = {}
+	} = {}) {
+		const siteUrl = data?.site?.siteMetadata?.siteUrl || "";
+
+		const breadcrumbs = [
+			{ "@type": "ListItem", "position": 1, "name": "Home", "item": siteUrl },
+			{
+				"@type": "ListItem",
+				"position": 2,
+				"name": "United States",
+				"item": `${siteUrl}/united-states-fishing`
+			}
+		];
+
+		/**
+		 * Pushes a new breadcrumb entry into the list.
+		 * @param {string} name - Display name.
+		 * @param {string} url - Breadcrumb URL.
+		 */
+		const push = (name, url) => {
+			breadcrumbs.push({
+				"@type": "ListItem",
+				"position": breadcrumbs.length + 1,
+				"name": name || "",
+				"item": url || ""
+			});
+		};
+
+		switch (pageType) {
+			case "state":
+				push(locationName, `${siteUrl}/${pageContext?.pageUrl || ""}`);
+				break;
+
+			case "city":
+				push(locationData?.state, `${siteUrl}/${statePageUrl || ""}`);
+				push(locationName, `${siteUrl}/${pageContext?.pageUrl || ""}`);
+				break;
+
+			case "stateSpecies":
+				push(locationName, `${siteUrl}/${pageContext?.pageUrl || ""}`);
+				push(currentSpeciesData?.title, `${siteUrl}/${pageContext?.pageUrlSpecies || ""}`);
+				break;
+
+			case "citySpecies":
+				push(locationData?.state, `${siteUrl}/${statePageUrl || ""}`);
+				push(locationName, `${siteUrl}/${pageContext?.pageUrl || ""}`);
+				push(currentSpeciesData?.title, `${siteUrl}/${pageContext?.pageUrlSpecies || ""}`);
+				break;
+
+			default:
+				console.warn("Unknown breadcrumb type:", pageType);
+		}
+
+		return {
+			"@context": "https://schema.org",
+			"@type": "BreadcrumbList",
+			"itemListElement": breadcrumbs
+		};
+	}
+};
+
+module.exports = SchemaUtils;
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+    
+    
+</div>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Oct 30 2025 00:37:47 GMT+0530 (India Standard Time) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+</footer>
+
+<script>prettyPrint();</script>
+<script src="scripts/polyfill.js"></script>
+<script src="scripts/linenumber.js"></script>
+
+
+
+</body>
+</html>

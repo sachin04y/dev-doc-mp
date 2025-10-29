@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    
+    <meta charset="utf-8">
+    <title>text-utils.js - Documentation</title>
+    
+    
+    <script src="scripts/prettify/prettify.js"></script>
+    <script src="scripts/prettify/lang-css.js"></script>
+    <!--[if lt IE 9]>
+      <script src="//html5shiv.googlecode.com/svn/trunk/html5.js"></script>
+    <![endif]-->
+    <link type="text/css" rel="stylesheet" href="styles/prettify.css">
+    <link type="text/css" rel="stylesheet" href="styles/jsdoc.css">
+    <script src="scripts/nav.js" defer></script>
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+
+<input type="checkbox" id="nav-trigger" class="nav-trigger" />
+<label for="nav-trigger" class="navicon-button x">
+  <div class="navicon"></div>
+</label>
+
+<label for="nav-trigger" class="overlay"></label>
+
+<nav >
+    
+    
+    <h2><a href="index.html">Home</a></h2><h3>Modules</h3><ul><li><a href="module-utils_data-utils.html">utils/data-utils</a><ul class='methods'><li data-type='method'><a href="module-utils_data-utils.html#.extractGuideTripData">extractGuideTripData</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getAIReviewSummary">getAIReviewSummary</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getDistinctFishSpeciesIds">getDistinctFishSpeciesIds</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getFishingFaqs">getFishingFaqs</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getFormattedReviewCount">getFormattedReviewCount</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getGroupByLocation">getGroupByLocation</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getLocationData">getLocationData</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getMinMaxFromRateCards">getMinMaxFromRateCards</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getReviewsSummary">getReviewsSummary</a></li><li data-type='method'><a href="module-utils_data-utils.html#.getTopTechniques">getTopTechniques</a></li></ul></li><li><a href="module-utils_location-utils.html">utils/location-utils</a><ul class='methods'><li data-type='method'><a href="module-utils_location-utils.html#~getCountryCodeFromName">getCountryCodeFromName</a></li><li data-type='method'><a href="module-utils_location-utils.html#~getLocationKey">getLocationKey</a></li><li data-type='method'><a href="module-utils_location-utils.html#~normalizeGuideLocation">normalizeGuideLocation</a></li></ul></li><li><a href="module-utils_schema-utils.html">utils/schema-utils</a><ul class='methods'><li data-type='method'><a href="module-utils_schema-utils.html#.getBreadcrumb">getBreadcrumb</a></li><li data-type='method'><a href="module-utils_schema-utils.html#.getFAQ">getFAQ</a></li><li data-type='method'><a href="module-utils_schema-utils.html#.getGeoShape">getGeoShape</a></li><li data-type='method'><a href="module-utils_schema-utils.html#.getItemList">getItemList</a></li></ul></li><li><a href="module-utils_text-utils.html">utils/text-utils</a><ul class='methods'><li data-type='method'><a href="module-utils_text-utils.html#.createGuideSlug">createGuideSlug</a></li><li data-type='method'><a href="module-utils_text-utils.html#.getDestinationSlug">getDestinationSlug</a></li><li data-type='method'><a href="module-utils_text-utils.html#.getSpeciesSlug">getSpeciesSlug</a></li><li data-type='method'><a href="module-utils_text-utils.html#.isLocationValid">isLocationValid</a></li><li data-type='method'><a href="module-utils_text-utils.html#.normalizeSlug">normalizeSlug</a></li><li data-type='method'><a href="module-utils_text-utils.html#.slug">slug</a></li></ul></li></ul><h3>Namespaces</h3><ul><li><a href="DestinationPageUtils.html">DestinationPageUtils</a></li><li><a href="module-utils_data-utils-DataUtils.html">DataUtils</a></li><li><a href="module-utils_location-utils-LocationUtils.html">LocationUtils</a></li><li><a href="module-utils_schema-utils-SchemaUtils.html">SchemaUtils</a></li></ul>
+    
+</nav>
+
+<div id="main">
+    
+    <h1 class="page-title">text-utils.js</h1>
+    
+
+    
+
+
+
+    
+    <section>
+        <article>
+            <pre class="prettyprint source linenums"><code>/**
+ * Utility functions for text and slug formatting.
+ * @module utils/text-utils
+ */
+
+const TextUtils = {
+	/**
+	 * Converts a string to a URL-friendly slug.
+	 * Removes extra spaces, converts to lowercase, and replaces spaces with hyphens.
+	 *
+	 * @function slug
+	 * @memberof module:utils/text-utils
+	 * @param {string} [val=""] - Input string to convert.
+	 * @returns {string} Lowercase slug with spaces replaced by hyphens.
+	 * @example
+	 * TextUtils.slug("New York City"); // "new-york-city"
+	 */
+	slug(val = "") {
+		return (val || "").trim().toLowerCase().replace(/\s+/g, "-");
+	},
+
+	/**
+	 * Normalizes a pathname by removing special characters and formatting it for URLs.
+	 *
+	 * @function normalizeSlug
+	 * @memberof module:utils/text-utils
+	 * @param {string} [pathname=""] - Input pathname to normalize.
+	 * @returns {string|null} Normalized slug or null if input is empty.
+	 * @example
+	 * TextUtils.normalizeSlug("San José!"); // "san-jose"
+	 */
+	normalizeSlug(pathname = "") {
+		if (!pathname) return null;
+		return pathname
+			.trim()
+			.replace(/['"]/g, "")
+			.replace(/[&amp;/\\#,+()$~%.'":*?&lt;>{}]/g, "")
+			.replace(/[ _]+/g, "-")
+			.normalize("NFKD")
+			.replace(/[^\x00-\x7F]/g, "")
+			.replace(/-+/g, "-");
+	},
+
+	/**
+	 * Creates a slug for a guide based on company name and optional guide name.
+	 *
+	 * @function createGuideSlug
+	 * @memberof module:utils/text-utils
+	 * @param {Object} [guide={}] - Guide object.
+	 * @param {string} [guide.company] - Company name.
+	 * @param {string} [guide.guidename] - Guide name.
+	 * @param {boolean} [guide.add_guidename_url] - Whether to include guide name in the slug.
+	 * @returns {string} Normalized guide slug.
+	 * @example
+	 * TextUtils.createGuideSlug({ company: "Fishing Co", guidename: "John", add_guidename_url: true });
+	 * // "fishing-co-john"
+	 */
+	createGuideSlug(guide = {}) {
+		let slug = "-";
+		if (guide.company) {
+			slug = guide.company;
+			if (guide.add_guidename_url) slug += `-${guide.guidename}`;
+		}
+		return TextUtils.normalizeSlug(slug);
+	},
+
+	/**
+	 * Generates a destination URL slug based on location parameters.
+	 *
+	 * @function getDestinationSlug
+	 * @memberof module:utils/text-utils
+	 * @param {Object} [params={}] - Location parameters.
+	 * @param {string} [params.country="US"] - Country code.
+	 * @param {string} [params.state=""] - State name.
+	 * @param {string} [params.city=""] - City name.
+	 * @returns {string} Formatted destination URL path.
+	 * @example
+	 * TextUtils.getDestinationSlug({ country: "US", state: "Texas", city: "Austin" });
+	 * // "/destination/us/texas/austin"
+	 */
+	getDestinationSlug({ country = "US", state = "", city = "" } = {}) {
+		const countrySlug = TextUtils.slug(country);
+		const stateSlug = TextUtils.slug(state);
+		const citySlug = TextUtils.slug(city);
+		const base = `/destination/${countrySlug}`;
+
+		if (stateSlug &amp;&amp; citySlug &amp;&amp; stateSlug === citySlug) return `${base}/${stateSlug}`;
+		if (stateSlug &amp;&amp; citySlug) return `${base}/${stateSlug}/${citySlug}`;
+		if (stateSlug) return `${base}/${stateSlug}`;
+		return base;
+	},
+
+	/**
+	 * Generates a species-specific destination URL slug.
+	 *
+	 * @function getSpeciesSlug
+	 * @memberof module:utils/text-utils
+	 * @param {Object} [params={}] - Location and species parameters.
+	 * @param {string} [params.country="US"] - Country code.
+	 * @param {string} [params.state=""] - State name.
+	 * @param {string} [params.city=""] - City name.
+	 * @param {string} [params.speciesSlug=""] - Species slug.
+	 * @returns {string} Formatted species destination URL path.
+	 * @example
+	 * TextUtils.getSpeciesSlug({ state: "Florida", city: "Miami", speciesSlug: "tarpon" });
+	 * // "/destination/us/florida/miami/fish/tarpon"
+	 */
+	getSpeciesSlug({ country = "US", state = "", city = "", speciesSlug = "" } = {}) {
+		const baseSlug = TextUtils.getDestinationSlug({ country, state, city });
+		const cleanSpeciesSlug = TextUtils.slug(speciesSlug);
+		return cleanSpeciesSlug ? `${baseSlug}/fish/${cleanSpeciesSlug}` : baseSlug;
+	},
+
+	/**
+	 * Validates if a location string is valid (non-empty and non-numeric).
+	 *
+	 * @function isLocationValid
+	 * @memberof module:utils/text-utils
+	 * @param {string} [l=""] - Location string to validate.
+	 * @returns {boolean} True if location is valid, false otherwise.
+	 * @example
+	 * TextUtils.isLocationValid("Boston"); // true
+	 * TextUtils.isLocationValid("123"); // false
+	 */
+	isLocationValid(l = "") {
+		return !!(l &amp;&amp; isNaN(Number(l)));
+	}
+};
+
+module.exports = TextUtils;
+</code></pre>
+        </article>
+    </section>
+
+
+
+
+    
+    
+</div>
+
+<br class="clear">
+
+<footer>
+    Documentation generated by <a href="https://github.com/jsdoc3/jsdoc">JSDoc 4.0.5</a> on Thu Oct 30 2025 00:37:47 GMT+0530 (India Standard Time) using the <a href="https://github.com/clenemt/docdash">docdash</a> theme.
+</footer>
+
+<script>prettyPrint();</script>
+<script src="scripts/polyfill.js"></script>
+<script src="scripts/linenumber.js"></script>
+
+
+
+</body>
+</html>
